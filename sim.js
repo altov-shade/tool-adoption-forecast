@@ -46,6 +46,7 @@
     var r0 = cfg.retention[scenario];
     var N = cfg.employees, inactive0 = cfg.tried - cfg.activeNow;
     var weeks = [[], []]; // week 3, week 4 active counts per run
+    var tried = [[], []]; // week 3, week 4 ever-tried counts per run (reporting only)
     var hits = 0;
 
     for (var run = 0; run < cfg.runs; run++) {
@@ -59,22 +60,25 @@
       for (i = 0; i < N; i++) state[i] = i < cfg.activeNow ? 2 : (i < cfg.activeNow + inactive0 ? 1 : 0);
 
       for (w = 0; w < 2; w++) {
-        var active = 0;
+        var active = 0, ever = 0;
         for (i = 0; i < N; i++) {
           var u = rng(), s = state[i];
           if (s === 0) state[i] = u < a ? 2 : 0;
           else if (s === 2) state[i] = u < r ? 2 : 1;
           else state[i] = u < q ? 2 : 1;
           if (state[i] === 2) active++;
+          if (state[i] !== 0) ever++;
         }
         weeks[w].push(active);
+        tried[w].push(ever);
       }
       if (weeks[1][run] >= cfg.goal) hits++;
     }
 
     var out = weeks.map(function (arr, k) {
       var s = arr.slice().sort(function (x, y) { return x - y; });
-      return { week: 3 + k, p10: quantile(s, 0.1), p50: quantile(s, 0.5), p90: quantile(s, 0.9) };
+      var t = tried[k].slice().sort(function (x, y) { return x - y; });
+      return { week: 3 + k, p10: quantile(s, 0.1), p50: quantile(s, 0.5), p90: quantile(s, 0.9), triedP50: quantile(t, 0.5) };
     });
     return { scenario: scenario, retention: r0, weeks: out, probability: hits / cfg.runs };
   }
